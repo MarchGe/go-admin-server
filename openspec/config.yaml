@@ -1,0 +1,7 @@
+# 规格文件统一存放在独立仓库 go-admin-spec-store（OpenSpec store），
+# 本目录只声明引用，不在本仓库落地任何 specs/changes。
+# 新机器首次使用前，先注册本地检出路径：
+#   openspec store register <go-admin-spec-store 检出路径> --id go-admin-spec-store
+# 注意：不要在本仓库创建 openspec/specs/ 或 openspec/changes/ 目录，
+# 否则本仓库会成为本地 OpenSpec 根，覆盖上面的 store 引用。
+store: go-admin-spec-store

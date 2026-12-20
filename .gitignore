@@ -22,8 +22,5 @@
 rpc_build
 .tmp
 
-# OpenSpec
-openspec/
-
 # CodeGraph index
 .codegraph/

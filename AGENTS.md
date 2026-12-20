@@ -4,7 +4,17 @@
 
 Backend of the go-admin admin platform (RBAC, devops features, Web Shell). Go 1.23, gin + gorm + casbin + cobra + viper. The web frontend is a separate sibling repo (`../go-admin-web`) — not part of this module.
 
-Conventions: code comments, log messages, and swagger annotations are in Chinese; commit messages use `feat:|fix:|chore:` prefixes. Work lands on `develop` and is merged to `master` via PR. Changes are managed with OpenSpec (`openspec/`, schema `spec-driven`).
+Conventions: code comments, log messages, and swagger annotations are in Chinese; commit messages use `feat:|fix:|chore:` prefixes. Work lands on `develop` and is merged to `master` via PR.
+
+## OpenSpec — specs live in a separate store repo
+
+Changes are managed with OpenSpec, but **no specs/changes live in this repo**. `openspec/config.yaml` here is a config-only pointer (`store: go-admin-spec-store`) to the standalone spec repo (sibling checkout `../go-admin-spec-store`, schema `spec-driven`). Register it once per machine:
+
+```bash
+openspec store register ../go-admin-spec-store --id go-admin-spec-store --yes
+```
+
+After that, every `openspec` command run from anywhere in this repo resolves to the store as root (`openspec list --json` shows `source: "declared"`). Proposals, specs, design and tasks are written there, not here. Never create `openspec/specs/` or `openspec/changes/` in this repo — a local planning shape would shadow the store declaration. If `openspec` errors with `Declared in ...` / `Invalid store declaration`, the store is not registered (or misregistered) on this machine; fix the registration instead of initializing a local root.
 
 ## Module layout — watch the nested module
 
