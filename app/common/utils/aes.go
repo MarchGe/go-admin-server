@@ -68,6 +68,10 @@ func Decrypt(key, data, additionalData []byte) ([]byte, error) {
 		return nil, fmt.Errorf("new GCM error, %w", err)
 	}
 	nonceSize := gcm.NonceSize()
+	if len(data) < nonceSize {
+		return nil, fmt.Errorf("decrypt data error, cipher data too short")
+	}
+
 	nonce, cipherData := data[:nonceSize], data[nonceSize:]
 	bytes, err := gcm.Open(nil, nonce, cipherData, additionalData)
 	if err != nil {

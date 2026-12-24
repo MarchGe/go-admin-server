@@ -16,10 +16,17 @@ import (
 	"time"
 )
 
+const (
+	websocketTokenValidMillis = 15 * 1000
+	unauthorizedMessage       = "授权无效，请重新登录！"
+)
+
 var ignorePatterns []string
 var websocketPatterns []string
+var apiContextPath string
 
 func Initialize(contextPath string) {
+	apiContextPath = normalizeContextPath(contextPath)
 	ignorePatterns = []string{
 		contextPath + "/auth/login",
 		contextPath + "/swagger/**",
@@ -33,44 +40,80 @@ func Initialize(contextPath string) {
 	initDebugPatterns(contextPath)
 }
 
+func normalizeContextPath(contextPath string) string {
+	trimmed := strings.Trim(strings.TrimSpace(contextPath), "/")
+	if trimmed == "" {
+		return ""
+	}
+
+	return "/" + trimmed
+}
+
+// isApiRequest 判断请求是否位于 API 前缀（contextPath）之下；前缀之外的页面与静态资源不纳入认证。
+func isApiRequest(requestPath string) bool {
+	if apiContextPath == "" {
+		return true
+	}
+
+	return requestPath == apiContextPath || strings.HasPrefix(requestPath, apiContextPath+"/")
+}
+
 func AuthenticationHandler() gin.HandlerFunc {
 	return func(c *gin.Context) {
-		if ignored(c.Request.URL.Path) {
+		requestPath := c.Request.URL.Path
+		// FullPath 为空说明未命中任何注册路由，交由 NoRoute 处理（API 前缀下返回 JSON 404，不经过认证）
+		if !isApiRequest(requestPath) || c.FullPath() == "" || ignored(requestPath) {
 			c.Next()
-		} else {
-			isWs := isWebsocket(c.Request.URL.Path)
-			if isWs {
-				token := c.Query("token")
-				decryptToken, _ := utils.DecryptString(config.GetConfig().Cookie.SecretKey, token, "")
-				index := strings.LastIndex(decryptToken, "$")
-				if index != -1 {
-					loginToken, timestampStr := decryptToken[:index], decryptToken[index+1:]
-					timestamp, _ := strconv.Atoi(timestampStr)
-					if time.Now().UnixMilli()-int64(timestamp) < 15*1000 {
-						c.Request.AddCookie(&http.Cookie{
-							Name:  constant.LoginSession,
-							Value: loginToken,
-						})
-					}
-				}
-			}
-
-			session := sessions.DefaultMany(c, constant.LoginSession)
-			userId := session.Get(constant.SessionUserId)
-			if userId == nil {
-				if isWs {
-					c.AbortWithStatus(http.StatusUnauthorized)
-				} else {
-					R.Fail(c, "授权无效，请重新登录！", http.StatusUnauthorized)
-				}
-				return
-			}
-
-			c.Set(constant.SessionUserId, userId)
-			c.Set(constant.IsRootUser, session.Get(constant.IsRootUser))
-			c.Next()
+			return
 		}
+
+		isWs := isWebsocket(requestPath)
+		if isWs {
+			applyWebsocketToken(c)
+		}
+
+		session := sessions.DefaultMany(c, constant.LoginSession)
+		userId := session.Get(constant.SessionUserId)
+		if userId == nil {
+			abortUnauthorized(c, isWs)
+			return
+		}
+
+		c.Set(constant.SessionUserId, userId)
+		c.Set(constant.IsRootUser, session.Get(constant.IsRootUser))
+		c.Next()
 	}
+}
+
+func applyWebsocketToken(c *gin.Context) {
+	token := c.Query("token")
+	decryptToken, err := utils.DecryptString(config.GetConfig().Cookie.SecretKey, token, "")
+	if err != nil {
+		return
+	}
+
+	index := strings.LastIndex(decryptToken, "$")
+	if index == -1 {
+		return
+	}
+
+	loginToken, timestampStr := decryptToken[:index], decryptToken[index+1:]
+	timestamp, _ := strconv.Atoi(timestampStr)
+	if time.Now().UnixMilli()-int64(timestamp) < websocketTokenValidMillis {
+		c.Request.AddCookie(&http.Cookie{
+			Name:  constant.LoginSession,
+			Value: loginToken,
+		})
+	}
+}
+
+func abortUnauthorized(c *gin.Context, isWs bool) {
+	if isWs {
+		c.AbortWithStatus(http.StatusUnauthorized)
+		return
+	}
+
+	R.Fail(c, unauthorizedMessage, http.StatusUnauthorized)
 }
 
 func ignored(requestPath string) bool {

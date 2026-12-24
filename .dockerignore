@@ -1,0 +1,16 @@
+# Docker 构建上下文排除项：减小上下文体积，避免把本地依赖与构建产物带入镜像
+.git
+.gitignore
+.idea
+.vscode
+.build
+.goadmin
+.tmp
+rpc_build
+.codegraph
+web/node_modules
+web/logs
+web/coverage
+app/web/dist
+*.exe
+*.log

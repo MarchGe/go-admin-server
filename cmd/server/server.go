@@ -19,6 +19,7 @@ import (
 	"github.com/MarchGe/go-admin-server/app/common/utils"
 	_ "github.com/MarchGe/go-admin-server/app/demo"
 	"github.com/MarchGe/go-admin-server/app/demo/mq"
+	"github.com/MarchGe/go-admin-server/app/web"
 	"github.com/MarchGe/go-admin-server/config"
 	"github.com/gin-gonic/gin"
 	"github.com/spf13/cobra"
@@ -72,7 +73,7 @@ var Server = &cobra.Command{
 		if cfg.RabbitMQ.Enable {
 			producer, err := createRabbit(cfg.RabbitMQ)
 			if err != nil {
-				slog.Error("-", err)
+				slog.Error("-", slog.Any("err", err))
 				os.Exit(1)
 			}
 			defer producer.Close()
@@ -83,7 +84,7 @@ var Server = &cobra.Command{
 
 			consumer, err := createRabbit(cfg.RabbitMQ)
 			if err != nil {
-				slog.Error("-", err)
+				slog.Error("-", slog.Any("err", err))
 				os.Exit(1)
 			}
 			defer consumer.Close()
@@ -323,5 +324,6 @@ func getEngine() *gin.Engine {
 	}
 
 	app.InitRoutes(engine.Group(cfg.ContextPath))
+	web.RegisterWebUI(engine, cfg.ContextPath)
 	return engine
 }

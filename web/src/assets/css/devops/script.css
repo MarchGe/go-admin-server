@@ -1,0 +1,27 @@
+@import "../dialog_common.css";
+
+.table_content .inner_content {
+    padding: 0 20px;
+}
+
+.table_content .inner_content .label {
+    font-weight: bold;
+    color: #606266;
+}
+
+.table_content .inner_content .script-editor {
+    margin: 6px 0 4px 0;
+}
+
+.table_content .inner_content .desc-code {
+    line-height: 1.5;
+    font-family: 'Courier New', Courier, monospace;
+    background-color: #f4f4f4;
+    padding: 10px 15px;
+    border: 1px solid #d4d4d4;
+    border-radius: 5px;
+    overflow-x: auto;
+    white-space: pre-wrap;
+    word-break: break-all;
+    margin: 6px 0 4px 0;
+}
