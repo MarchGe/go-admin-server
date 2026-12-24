@@ -10,7 +10,7 @@
       - 后端：脚本所在目录即 go-admin-server 仓库根目录（后端工作目录），执行
         go run . server -c ../config-dev.yaml（或 ../config-dev.json，yaml 优先），默认监听 :14040，
         API 前缀 /admin；配置加载机制为 cobra 参数 -c 传给 viper.SetConfigFile，支持 json/yaml；
-      - 前端：<脚本目录>\web（原 go-admin-web 已并入该目录，工作区根目录 go-admin-web/ 为旧快照），
+      - 前端：<脚本目录>\web（原 go-admin-web 前端已并入该目录，单仓管理），
         执行 npm run dev（Vite），监听 8081，代理 /admin 与 /admin/terminal/ws 到 127.0.0.1:14040。
 
     路径约定：所有路径都以脚本自身所在目录为基准动态推导，脚本内不写死任何绝对路径：
@@ -1009,7 +1009,7 @@ function invokeMain {
     writeStep 'go-admin 本地开发一键启动'
     writeInfo "后端仓库目录（脚本目录）：$SCRIPT_DIR"
     writeInfo "工作区目录（配置查找位置）：$WORKSPACE_DIR"
-    writeInfo '前端目录：脚本目录下的 web（工作区根目录 go-admin-web 为合并前旧快照，不参与启动）'
+    writeInfo '前端目录：脚本目录下的 web（原 go-admin-web 已并入该目录）'
     $installDeps = -not [bool]$CheckOnly
     $context = invokePreflight -installDeps $installDeps
     if ($CheckOnly) {
